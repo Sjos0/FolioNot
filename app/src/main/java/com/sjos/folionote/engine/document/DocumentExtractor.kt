@@ -12,6 +12,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.io.StringReader
 import java.util.zip.ZipInputStream
 
@@ -776,16 +777,8 @@ class DocumentExtractor(
         }
     }
 
-    private fun readZipEntryBytes(zip: ZipInputStream): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buf = ByteArray(8192)
-        while (true) {
-            val read = zip.read(buf)
-            if (read <= 0) break
-            out.write(buf, 0, read)
-        }
-        return out.toByteArray()
-    }
+    private fun readZipEntryBytes(zip: ZipInputStream): ByteArray =
+        readBoundedZipEntry(zip, MAX_ZIP_ENTRY_BYTES)
 
     private fun readZipEntryString(zip: ZipInputStream): String =
         readZipEntryBytes(zip).toString(Charsets.UTF_8)
@@ -888,4 +881,23 @@ class DocumentExtractor(
             .replace(Regex("\n{3,}"), "\n\n")
             .trim()
     }
+}
+
+/** Limite de memória por entrada de DOCX/PPTX/EPUB. Acima disso o documento falha com mensagem, sem travar o app. */
+internal const val MAX_ZIP_ENTRY_BYTES: Long = 16L * 1024L * 1024L
+
+internal fun readBoundedZipEntry(zip: ZipInputStream, maxBytes: Long): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    var total = 0L
+    while (true) {
+        val read = zip.read(buf)
+        if (read <= 0) break
+        total += read
+        if (total > maxBytes) {
+            throw IOException("Documento com trecho grande demais para processar com segurança no aparelho (limite de ${maxBytes / (1024L * 1024L)} MB por parte).")
+        }
+        out.write(buf, 0, read)
+    }
+    return out.toByteArray()
 }

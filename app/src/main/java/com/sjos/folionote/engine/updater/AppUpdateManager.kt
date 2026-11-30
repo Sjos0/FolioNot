@@ -84,6 +84,21 @@ class AppUpdateManager(
 
     fun getInstalledVersionInfo(): InstalledAppVersionInfo = apkVerifier.getInstalledAppInfo()
 
+    /**
+     * Apaga APKs de atualização já instalados (versão igual ou menor que a instalada)
+     * e downloads parciais parados há mais de 7 dias. Libera ~25 MB por atualização.
+     */
+    fun removeStaleUpdateFiles() {
+        val installed = runCatching { apkVerifier.getInstalledAppInfo().versionCode }.getOrNull() ?: return
+        val weekAgo = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
+        updatesDir().listFiles()?.forEach { f ->
+            val code = Regex("FolioNote-update-(\\d+)\\.apk").find(f.name)?.groupValues?.get(1)?.toLongOrNull()
+            val installedAlready = code != null && code <= installed
+            val abandonedPart = f.name.endsWith(".part") && f.lastModified() < weekAgo
+            if (installedAlready || abandonedPart) runCatching { f.delete() }
+        }
+    }
+
     fun checkForUpdatesAutomatically() {
         scope.launch {
             if (releaseService.isAutomaticCheckDue()) {
