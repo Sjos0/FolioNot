@@ -97,7 +97,7 @@ class DocumentExtractor(
             }.map { it.pageNumber }.toSet()
             if (pagesNeedingOcr.isNotEmpty()) {
                 onProgress("Reconhecendo texto das páginas (OCR)...")
-                val ocrRes = ocrEngine.extractTextWithReport(file, SourceType.PDF)
+                val ocrRes = ocrEngine.extractTextWithReport(file, SourceType.PDF, pagesNeedingOcr)
                 if (ocrRes.isSuccess) {
                     val summary = ocrRes.getOrThrow()
                     val ocrPages = summary.pages.associateBy { it.pageNumber }

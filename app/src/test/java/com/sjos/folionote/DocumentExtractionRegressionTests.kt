@@ -58,6 +58,24 @@ class DocumentExtractionRegressionTests {
         }
     }
 
+    /** Registra quais páginas o extrator pediu ao OCR (o caso de uma página vazia em PDF grande). */
+    private class PageRecordingOcrEngine : OcrEngine {
+        var requestedPages: Set<Int>? = null
+
+        override suspend fun extractText(file: File): Result<List<ExtractedPage>> =
+            error("Expected page-selective OCR")
+
+        override suspend fun extractTextWithReport(
+            file: File,
+            sourceType: SourceType,
+            pageNumbers: Set<Int>?
+        ): Result<OcrExtractionSummary> {
+            requestedPages = pageNumbers
+            val pages = (pageNumbers ?: emptySet()).map { ExtractedPage(it, "ocr $it") }
+            return Result.success(OcrExtractionSummary(pages = pages, providerUsed = "Test OCR"))
+        }
+    }
+
     private fun pdf(vararg texts: String): File {
         val file = temp.newFile("document.pdf")
         PDDocument().use { document ->
@@ -79,6 +97,24 @@ class DocumentExtractionRegressionTests {
             document.save(file)
         }
         return file
+    }
+
+    @Test
+    fun onlyPagesWithoutSelectableTextAreSentToOcr() = runTest {
+        val engine = PageRecordingOcrEngine()
+        val result = DocumentExtractor(ocrEngine = engine).extract(
+            pdf(
+                "Texto selecionável da primeira página com conteúdo suficiente",
+                "",
+                "Texto selecionável da terceira página com conteúdo suficiente",
+                "Quarta página também com texto suficiente para indexar"
+            ),
+            SourceType.PDF
+        )
+        assertEquals(setOf(2), engine.requestedPages)
+        assertEquals("ocr 2", result.pages.first { it.pageNumber == 2 }.text)
+        assertTrue(result.pages.first { it.pageNumber == 1 }.text.startsWith("Texto selecionável"))
+        assertFalse(result.requiresOcr)
     }
 
     @Test
