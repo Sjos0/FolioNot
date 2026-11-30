@@ -56,6 +56,13 @@ interface OcrEngine {
             OcrExtractionSummary(pages = pages, failedPages = emptyMap(), providerUsed = "OCR")
         }
     }
+
+    /** Só processa as páginas pedidas (ex.: páginas sem texto selecionável). Padrão: ignora o filtro. */
+    suspend fun extractTextWithReport(
+        file: File,
+        sourceType: SourceType,
+        pageNumbers: Set<Int>?
+    ): Result<OcrExtractionSummary> = extractTextWithReport(file, sourceType)
 }
 
 interface PdfPageRenderer {
@@ -86,6 +93,17 @@ interface PdfPageRenderer {
             } finally {
                 bitmap.recycle()
             }
+        }
+    }
+
+    /** Renderiza somente as páginas pedidas; o padrão renderiza tudo e filtra. */
+    suspend fun forEachSelectedPdfPageBitmap(
+        file: File,
+        pageNumbers: Set<Int>,
+        onPage: suspend (pageNumber: Int, totalPages: Int, bitmap: Bitmap) -> Unit
+    ) {
+        forEachPdfPageBitmap(file) { pageNum, total, bitmap ->
+            if (pageNum in pageNumbers) onPage(pageNum, total, bitmap)
         }
     }
 
@@ -148,6 +166,32 @@ class AndroidPdfPageRenderer(
                         }
                     }
                     onPage(index + 1, count, pngBytes)
+                }
+            }
+        }
+    }
+
+    override suspend fun forEachSelectedPdfPageBitmap(
+        file: File,
+        pageNumbers: Set<Int>,
+        onPage: suspend (pageNumber: Int, totalPages: Int, bitmap: Bitmap) -> Unit
+    ) {
+        val pfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+        pfd.use { descriptor ->
+            PdfRenderer(descriptor).use { renderer ->
+                val count = renderer.pageCount
+                for (index in 0 until count) {
+                    val pageNum = index + 1
+                    if (pageNum !in pageNumbers) continue // não renderiza páginas que já têm texto
+                    currentCoroutineContext().ensureActive()
+                    renderer.openPage(index).use { page ->
+                        val bitmap = renderPageToBitmap(page)
+                        try {
+                            onPage(pageNum, count, bitmap)
+                        } finally {
+                            bitmap.recycle()
+                        }
+                    }
                 }
             }
         }
@@ -297,6 +341,12 @@ class MlKitLocalOcrEngine(
     override suspend fun extractTextWithReport(
         file: File,
         sourceType: SourceType
+    ): Result<OcrExtractionSummary> = extractTextWithReport(file, sourceType, null)
+
+    override suspend fun extractTextWithReport(
+        file: File,
+        sourceType: SourceType,
+        pageNumbers: Set<Int>?
     ): Result<OcrExtractionSummary> = withContext(Dispatchers.IO) {
         if (!file.exists() || !file.isFile) {
             return@withContext Result.failure(
@@ -345,7 +395,7 @@ class MlKitLocalOcrEngine(
                     var renderedPageCount = 0
 
                     try {
-                        pageRenderer.forEachPdfPageBitmap(file) { pageNum, _, bitmap ->
+                        val pageBlock: suspend (Int, Int, Bitmap) -> Unit = { pageNum, _, bitmap ->
                             currentCoroutineContext().ensureActive()
                             renderedPageCount++
                             try {
@@ -357,6 +407,11 @@ class MlKitLocalOcrEngine(
                                 failedPages[pageNum] = t.localizedMessage ?: "Erro na página $pageNum"
                                 extractedPages.add(ExtractedPage(pageNumber = pageNum, text = ""))
                             }
+                        }
+                        if (pageNumbers == null) {
+                            pageRenderer.forEachPdfPageBitmap(file, pageBlock)
+                        } else {
+                            pageRenderer.forEachSelectedPdfPageBitmap(file, pageNumbers, pageBlock)
                         }
                     } catch (ce: CancellationException) {
                         throw ce
