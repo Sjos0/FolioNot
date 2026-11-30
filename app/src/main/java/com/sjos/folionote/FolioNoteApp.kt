@@ -165,6 +165,7 @@ class FolioNoteApp : Application() {
         super.onCreate()
         runCatching { PDFBoxResourceLoader.init(applicationContext) }
         container = AppContainer(this)
+        runCatching { container.appUpdateManager.removeStaleUpdateFiles() }
         appScope.launch {
             container.database.toolAndJobDao().upsertTools(ToolEngine.builtInTools())
             container.pipelineManager.recoverInterruptedJobs()
