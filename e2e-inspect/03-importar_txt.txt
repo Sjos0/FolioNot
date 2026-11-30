@@ -1,0 +1,14 @@
+Perfil de teste
+Fontes
+Chat
+Estúdio
+Processamento local e provedores desacoplados
+PDFs, DOCX, PPTX, EPUB, páginas Web, Markdown, TXT e OCR local funcionam offline no aparelho. Transcrição de áudio/vídeo e Gemini Embedding 2 usam provedores configuráveis.
+Arquivos
+Criar nota
+Adicionar URL
+Google Drive
+Filtrar fontes no notebook...
+Selecionar tudo (1/1)
+perfil_usuario.txt
+1 pág. • 1 trechos • 23 B

@@ -1,0 +1,12 @@
+Tipo de adaptador de protocolo
+OpenAI Compat
+Gemini OpenAI
+Gemini Embedding 2 Nativo
+Ollama Local
+Personalizado
+Kilo Gateway
+Nome do provedor
+https://api.kilo.ai/api/gateway/
+URL-base da API
+/chat/completions
+/models

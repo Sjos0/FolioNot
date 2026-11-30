@@ -1,0 +1,8 @@
+Provedores e Modelos
+Modelo
+Provedores
+Modelos
+Embeddings & Tools
+Modelo gratuito Kilo
+Kilo Gateway • kilo-auto/free
+ctx 8192 • out 2048 • SSE

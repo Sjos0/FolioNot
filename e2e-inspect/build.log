@@ -1,0 +1,71 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+Calculating task graph as no cached configuration is available for tasks: :app:assembleDebug
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:processDebugGoogleServices FROM-CACHE
+> Task :app:generateDebugResources FROM-CACHE
+> Task :app:javaPreCompileDebug FROM-CACHE
+> Task :app:generateDebugBuildConfig
+> Task :app:packageDebugResources FROM-CACHE
+> Task :app:processDebugNavigationResources FROM-CACHE
+> Task :app:parseDebugLocalResources FROM-CACHE
+> Task :app:generateDebugRFile FROM-CACHE
+> Task :app:desugarDebugFileDependencies FROM-CACHE
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets FROM-CACHE
+> Task :app:mergeLibDexDebug FROM-CACHE
+> Task :app:mapDebugSourceSetPaths
+> Task :app:compileDebugNavigationResources FROM-CACHE
+> Task :app:checkDebugAarMetadata
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug FROM-CACHE
+> Task :app:mergeDebugResources FROM-CACHE
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeExtDexDebug FROM-CACHE
+> Task :app:processDebugMainManifest
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeDebugNativeLibs
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so, libmlkit_google_ocr_pipeline.so. Run with --info option to learn more.
+
+> Task :app:processDebugResources
+> Task :app:kspDebugKotlin
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/MainActivity.kt:88:95 Unnecessary safe call on a non-null receiver of type 'Intent'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/document/MediaSegmenter.kt:280:67 Elvis operator (?:) always returns the left operand of non-nullable type 'Long'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/drive/BackupArchiveManager.kt:226:50 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/drive/BackupArchiveManager.kt:232:48 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/drive/DriveSyncEngine.kt:610:71 Unnecessary safe call on a non-null receiver of type 'SyncRecordEntity'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/drive/DriveSyncEngine.kt:629:71 Unnecessary safe call on a non-null receiver of type 'SyncRecordEntity'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/drive/GoogleDriveAuthManager.kt:259:35 'static field SERVICE_VERSION_UPDATE_REQUIRED: Int' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/drive/GoogleDriveAuthManager.kt:301:18 'fun signOut(): Task<Void!>' is deprecated. Deprecated in Java.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/updater/GitHubReleaseService.kt:57:61 Unnecessary safe call on a non-null receiver of type 'AppPreferencesStore.ReleaseCheckCache'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/updater/GitHubReleaseService.kt:58:62 Unnecessary non-null assertion (!!) on a non-null receiver of type 'AppPreferencesStore.ReleaseCheckCache'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/updater/GitHubReleaseService.kt:58:69 Unnecessary non-null assertion (!!) on a non-null receiver of type 'String'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/updater/GitHubReleaseService.kt:66:45 Unnecessary safe call on a non-null receiver of type 'AppPreferencesStore'.
+w: file:///home/runner/work/FolioNot/FolioNot/app/src/main/java/com/sjos/folionote/engine/web/WebClipperEngine.kt:38:44 Unnecessary safe call on a non-null receiver of type 'String'.
+
+> Task :app:processDebugJavaRes
+> Task :app:mergeDebugJavaResource
+> Task :app:compileDebugJavaWithJavac
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:assembleDebug
+> Task :app:createDebugApkListingFileRedirect
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1796033913338.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/FolioNot/FolioNot/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 1m 42s
+39 actionable tasks: 25 executed, 14 from cache
+Configuration cache entry stored.

@@ -1,0 +1,25 @@
+Novo provedor
+Modelos rápidos (todos os campos permanecem editáveis):
+OpenAI
+OpenRouter
+Groq
+DeepSeek
+Tipo de adaptador de protocolo
+OpenAI Compat
+Gemini OpenAI
+Gemini Embedding 2 Nativo
+Ollama Local
+Personalizado
+Nome do provedor
+https://api.openai.com/v1
+URL-base da API
+/chat/completions
+Caminho Chat
+/models
+Caminho /models
+/embeddings
+Caminho Embeddings (opcional)
+Authorization
+Header Auth
+Bearer
+Prefixo (ex: Bearer)

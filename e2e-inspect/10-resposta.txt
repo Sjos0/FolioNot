@@ -1,0 +1,16 @@
+Perfil de teste
+Fontes
+Chat
+Estúdio
+Modelo gratuito Kilo • Kilo Gateway
+158/8192
+Ao conversar, apenas os trechos recuperados e o histórico do orçamento são enviados ao provedor selecionado.
+OK
+Qual e o meu nome e minha idade?
+Modelo gratuito Kilo
+Com base no seu perfil, seu nome é Samuka e você tem 30 anos [1].
+[1] perfil_usuario.txt p.1
+158 tok. entrada
+Faça uma pergunta ou crie algo
+(1)
+Lexical offline (BM25) • Modelo gratuito Kilo

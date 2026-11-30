@@ -1,0 +1,42 @@
+[
+  {
+    "step": "catalogo_kilo",
+    "status": "ok",
+    "detail": "modelo gratuito escolhido: kilo-auto/free"
+  },
+  {
+    "step": "sonda_kilo_sem_chave",
+    "status": "ok",
+    "detail": "HTTP 200: {\"id\":\"gen-1796034067-qmb0NdMWiWOusWbtwIXs\",\"object\":\"chat.completion\",\"created\":1796034067,\"model\":\"nvidia/nemotron-3-ultra-550b-a55b:free\",\"provider\":\"Nvidia\",\"system_fingerprint\":null,\"service_tier\":null,\"choices\":[{\"index\":0,\"logprobs\":null,\"finish_reason\":\"length\",\"native_finish_reason\":\"length"
+  },
+  {
+    "step": "abrir_app",
+    "status": "ok",
+    "detail": "app iniciado"
+  },
+  {
+    "step": "criar_caderno",
+    "status": "ok",
+    "detail": "caderno 'Perfil de teste' criado"
+  },
+  {
+    "step": "importar_txt",
+    "status": "ok",
+    "detail": "arquivo importado via seletor do sistema"
+  },
+  {
+    "step": "configurar_provedor_chat",
+    "status": "ok",
+    "detail": "provedor sem chave e modelo kilo-auto/free cadastrados"
+  },
+  {
+    "step": "embedding_bm25",
+    "status": "ok",
+    "detail": "embedding em BM25 offline (sem chave)"
+  },
+  {
+    "step": "perguntar",
+    "status": "ok",
+    "detail": "resposta contém nome e idade"
+  }
+]

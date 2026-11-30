@@ -1,0 +1,13 @@
+Perfil de teste
+Fontes
+Chat
+Estúdio
+Selecionar modelo de IA
+Perfil de teste
+0 fonte(s) importada(s) • 0 selecionada(s) para o chat
+Configure um provedor de IA
+Cadastre qualquer endpoint compatível com OpenAI Chat Completions (OpenAI, OpenRouter, Groq, DeepSeek, Gemini, Ollama ou personalizado) para iniciar o chat.
+Adicionar Provedor e Modelos
+Faça uma pergunta ou crie algo
+(0)
+Lexical offline (BM25) • sem modelo

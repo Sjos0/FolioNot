@@ -1,0 +1,17 @@
+Provedores e Modelos
+Provedores
+Modelos
+Embeddings & Tools
+Provedor de Embeddings (desacoplado do Chat)
+Escolha qual modelo gera vetores semânticos (Gemini Embedding 2 nativo ou OpenAI-compatível). Cada coleção registra modelo e dimensão; vetores incompatíveis são isolados e limpos ao reindexar.
+Apenas Busca Lexical Offline (BM25)
+Zero chamadas externas para indexação; funciona 100% offline.
+Tool Calling (Ferramentas Locais)
+Apenas modelos com 'Suporta tool calling' ativado receberão estas ferramentas. Ações de escrita sempre exigem autorização na conversa.
+create_notebook_note
+Cria e salva uma nova nota estruturada no Estúdio do notebook.
+Exige confirmação explícita do usuário
+list_notebook_sources
+Lista os nomes, tipos, páginas e status das fontes no notebook.
+read_source_page
+Lê o texto de uma página específica de uma fonte do notebook.
