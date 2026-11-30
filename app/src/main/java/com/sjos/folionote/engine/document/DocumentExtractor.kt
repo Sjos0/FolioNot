@@ -6,6 +6,7 @@ import com.sjos.folionote.data.local.SourceType
 import com.sjos.folionote.engine.web.WebClipperEngine
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
+import kotlinx.coroutines.CancellationException
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.ByteArrayInputStream
@@ -13,6 +14,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.StringReader
 import java.util.zip.ZipInputStream
 
@@ -90,59 +92,81 @@ class DocumentExtractor(
             doc.documentInformation?.title?.takeIf { it.isNotBlank() }?.let { pdfMetadata["pdf_title"] = it }
             doc.documentInformation?.author?.takeIf { it.isNotBlank() }?.let { pdfMetadata["pdf_author"] = it }
 
-            val totalChars = pages.sumOf { it.text.count { ch -> !ch.isWhitespace() } }
-            if (totalChars < 15 && totalPages > 0) {
+            val pagesNeedingOcr = pages.filter { page ->
+                page.text.count { ch -> !ch.isWhitespace() } < 15
+            }.map { it.pageNumber }.toSet()
+            if (pagesNeedingOcr.isNotEmpty()) {
                 onProgress("Reconhecendo texto das páginas (OCR)...")
-                val ocrRes = ocrEngine.extractTextWithReport(file, SourceType.PDF)
+                val ocrRes = ocrEngine.extractTextWithReport(file, SourceType.PDF, pagesNeedingOcr)
                 if (ocrRes.isSuccess) {
                     val summary = ocrRes.getOrThrow()
-                    val joined = summary.pages.filter { it.text.isNotBlank() }
-                        .joinToString("\n\n") { "[Página ${it.pageNumber}]\n${it.text}" }
+                    val ocrPages = summary.pages.associateBy { it.pageNumber }
+                    val failedPages = pagesNeedingOcr.filter { pageNumber ->
+                        pageNumber in summary.failedPages || pageNumber !in ocrPages
+                    }.toSet()
+                    // OCR engines report a whole document. Only replace pages that need OCR,
+                    // using original page numbers rather than the provider's result order.
+                    val mergedPages = pages.map { page ->
+                        val ocrPage = ocrPages[page.pageNumber]
+                        if (page.pageNumber in pagesNeedingOcr && page.pageNumber !in failedPages &&
+                            ocrPage != null && ocrPage.text.isNotBlank()
+                        ) ocrPage else page
+                    }
+                    val joined = joinPdfPages(mergedPages)
+                    val needsOcr = joined.isBlank() && failedPages.isNotEmpty()
                     val meta = pdfMetadata.toMutableMap().apply {
-                        put("pages", summary.pages.size.coerceAtLeast(1).toString())
                         put("ocr", "true")
                         put("ocr_provider", summary.providerUsed)
                     }
-                    if (summary.failedPages.isNotEmpty()) {
-                        meta["ocr_failed_pages"] = summary.failedPages.keys.sorted().joinToString(",")
+                    if (failedPages.isNotEmpty()) {
+                        meta["ocr_failed_pages"] = failedPages.sorted().joinToString(",")
                     }
-                    val allBlank = joined.isBlank() && summary.failedPages.isEmpty()
+                    if (needsOcr) meta["ocr_needed"] = "true"
+                    val allBlank = joined.isBlank() && failedPages.isEmpty()
                     val partialMsg = when {
-                        summary.isPartialFailure -> "OCR parcial: página(s) ${summary.failedPages.keys.sorted().joinToString(", ")} falharam."
+                        failedPages.isNotEmpty() -> "OCR parcial: página(s) ${failedPages.sorted().joinToString(", ")} falharam."
                         allBlank -> "Nenhum texto legível detectado nas páginas (${summary.providerUsed})."
                         else -> null
                     }
                     return ExtractedDocument(
-                        pages = summary.pages,
+                        pages = mergedPages,
                         fullText = joined,
-                        requiresOcr = false,
+                        requiresOcr = needsOcr,
                         metadata = meta,
                         partialError = partialMsg,
-                        statusOverride = if (summary.isPartialFailure || allBlank) SourceStatus.PARTIAL else null
+                        statusOverride = if (failedPages.isNotEmpty() || allBlank) SourceStatus.PARTIAL else null
                     )
                 }
-                val errMsg = ocrRes.exceptionOrNull()?.message ?: "OCR necessário para este PDF digitalizado."
+                val error = ocrRes.exceptionOrNull()
+                if (error is CancellationException) throw error
+                val errMsg = error?.message ?: "OCR necessário para este PDF digitalizado."
+                val joined = joinPdfPages(pages)
+                // Keep native text indexable: requiresOcr makes the pipeline discard extracted text.
                 return ExtractedDocument(
                     pages = pages,
-                    fullText = "",
-                    requiresOcr = true,
-                    metadata = pdfMetadata + ("ocr_needed" to "true"),
-                    partialError = errMsg
+                    fullText = joined,
+                    requiresOcr = joined.isBlank(),
+                    metadata = pdfMetadata + mapOf(
+                        "ocr_needed" to "true",
+                        "ocr_failed_pages" to pagesNeedingOcr.sorted().joinToString(",")
+                    ),
+                    partialError = errMsg,
+                    statusOverride = if (joined.isNotBlank()) SourceStatus.PARTIAL else null
                 )
             }
 
-            val meta = pdfMetadata
-
-            val joined = pages.filter { it.text.isNotBlank() }
-                .joinToString("\n\n") { "[Página ${it.pageNumber}]\n${it.text}" }
             return ExtractedDocument(
                 pages = pages,
-                fullText = joined,
+                fullText = joinPdfPages(pages),
                 requiresOcr = false,
-                metadata = meta
+                metadata = pdfMetadata
             )
         }
     }
+
+    private fun joinPdfPages(pages: List<ExtractedPage>): String =
+        pages.filter { it.text.isNotBlank() }
+            .joinToString("\n\n") { "[Página ${it.pageNumber}]\n${it.text}" }
 
     private fun extractDocx(file: File): ExtractedDocument {
         val pages = mutableListOf<String>()
@@ -153,7 +177,7 @@ class DocumentExtractor(
             while (entry != null) {
                 if (entry.name == "word/document.xml") {
                     val parser = createXmlParser()
-                    parser.setInput(zip, "UTF-8")
+                    parser.setInput(BoundedZipEntryInputStream(zip, MAX_ZIP_ENTRY_BYTES), "UTF-8")
 
                     var eventType = parser.eventType
                     var inParagraph = false
@@ -886,18 +910,44 @@ class DocumentExtractor(
 /** Limite de memória por entrada de DOCX/PPTX/EPUB. Acima disso o documento falha com mensagem, sem travar o app. */
 internal const val MAX_ZIP_ENTRY_BYTES: Long = 16L * 1024L * 1024L
 
+/** Counts decompressed bytes without buffering the entry or closing the owning ZIP stream. */
+internal class BoundedZipEntryInputStream(
+    private val input: InputStream,
+    private val maxBytes: Long
+) : InputStream() {
+    private var total = 0L
+
+    init {
+        require(maxBytes >= 0)
+    }
+
+    override fun read(): Int {
+        val value = input.read()
+        if (value != -1) {
+            // Probe one byte beyond the limit to distinguish an exact-size entry from an oversized one.
+            if (total == maxBytes) {
+                throw IOException("Documento com trecho grande demais para processar com segurança no aparelho (limite de ${maxBytes / (1024L * 1024L)} MB por parte).")
+            }
+            total++
+        }
+        return value
+    }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+        if (offset < 0 || length < 0 || offset > buffer.size - length) {
+            throw IndexOutOfBoundsException()
+        }
+        if (length == 0) return 0
+        val remaining = maxBytes - total
+        if (remaining == 0L) return read() // EOF or the limit exception, never silent truncation.
+        val read = input.read(buffer, offset, minOf(length.toLong(), remaining).toInt())
+        if (read > 0) total += read
+        return read
+    }
+}
+
 internal fun readBoundedZipEntry(zip: ZipInputStream, maxBytes: Long): ByteArray {
     val out = ByteArrayOutputStream()
-    val buf = ByteArray(8192)
-    var total = 0L
-    while (true) {
-        val read = zip.read(buf)
-        if (read <= 0) break
-        total += read
-        if (total > maxBytes) {
-            throw IOException("Documento com trecho grande demais para processar com segurança no aparelho (limite de ${maxBytes / (1024L * 1024L)} MB por parte).")
-        }
-        out.write(buf, 0, read)
-    }
+    BoundedZipEntryInputStream(zip, maxBytes).copyTo(out)
     return out.toByteArray()
 }
